@@ -329,6 +329,20 @@ other options are ignored.
 			config.IntelRdt.MemBwSchema = memBwSchema
 		}
 
+		// "runc update" is unable to change the device configuration, so skip
+		// the device update. Otherwise each update re-applies the device rules:
+		// on cgroup v2 this attaches yet another BPF_CGROUP_DEVICE program to
+		// the container's cgroup (BPF_F_ALLOW_MULTI, the old ones are never
+		// detached), and once the kernel limit of 64 programs per cgroup is
+		// reached every subsequent update fails with E2BIG ("argument list too
+		// long"). With the systemd cgroup driver, it also makes systemd
+		// re-attach its own device program on every update.
+		//
+		// Note this field is not saved into the container's state.json.
+		//
+		// Same as upstream runc commit bf7492ee5 ("runc update: skip devices").
+		config.Cgroups.SkipDevices = true
+
 		return container.Set(config)
 	},
 }
